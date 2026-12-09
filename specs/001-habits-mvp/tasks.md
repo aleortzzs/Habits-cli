@@ -49,24 +49,24 @@ Every task ships with its tests and ends with `pytest -q` passing **[C-4]**. Sec
 
 ## Phase 3: CLI (`cli.py`)
 
-- [ ] **T10 Parser, `main` skeleton and data path**: deps: T01 · covers: **RF-4.4**
+- [x] **T10 Parser, `main` skeleton and data path**: deps: T01 · covers: **RF-4.4**
   - An `ArgumentParser` subclass whose `error()` prints usage and exits with 1 (D2). Subcommands `create`, `done` and `list`, where names can be several words.
   - `main(argv, *, today=None, data_path=None) -> int`; `default_data_path()` reads `HABITS_FILE`, falling back to `~/.habits.json`.
   - Tests: no command, an unknown command, or `create` with no name → usage on stderr and exit 1; `--help` → exit 0.
 
-- [ ] **T11 `create` command**: deps: T03, T09, T10 · covers: **RF-1.1, RF-1.2, RF-1.3, RF-1.4, RF-4.3**
+- [x] **T11 `create` command**: deps: T03, T09, T10 · covers: **RF-1.1, RF-1.2, RF-1.3, RF-1.4, RF-4.3**
   - Flow: load → `create_habit` → save → print (Plan §5). Map `HabitError` to stderr and exit 1.
   - Tests: every `create` row in the Plan §5 contract table; a duplicate or empty name leaves the file bytes unchanged.
 
-- [ ] **T12 `done` command**: deps: T05, T11 · covers: **RF-2.1, RF-2.2, RF-2.3, RF-2.4, RF-4.3**
+- [x] **T12 `done` command**: deps: T05, T11 · covers: **RF-2.1, RF-2.2, RF-2.3, RF-2.4, RF-4.3**
   - Save only on `MARKED` (D6). Print the streak after marking.
   - Tests: every `done` row in the contract table; LC-8 (`today=Dec 8`, then `Dec 9` → streak 2); `ALREADY_DONE` doesn't rewrite the file.
 
-- [ ] **T13 `list` command**: deps: T06, T10 · covers: **RF-3.1, RF-3.2, RF-3.3, RF-3.4, RF-4.1**
+- [x] **T13 `list` command**: deps: T06, T10 · covers: **RF-3.1, RF-3.2, RF-3.3, RF-3.4, RF-4.1**
   - Aligned layout with `[x]`/`[ ]` and "1 day" / "N days" (Plan §5). Shows the empty-state message.
   - Tests: exact layout output; the first run shows the empty message and creates no file (LC-9).
 
-- [ ] **T14 Corrupt data in every command**: deps: T08, T11, T12, T13 · covers: **RF-4.2, RF-4.3**
+- [x] **T14 Corrupt data in every command**: deps: T08, T11, T12, T13 · covers: **RF-4.2, RF-4.3**
   - Catch `StorageError` in `main` → `Error: cannot read <path>: <reason>. The file was not changed.`, exit 1.
   - Tests: `create`, `done` and `list` on a corrupt file all exit 1 and leave the file bytes unchanged (LC-10).
 
