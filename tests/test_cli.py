@@ -1,6 +1,10 @@
-"""Tests for habits.cli (Phase 3: T10-T14). Calls main() with fixed dates and tmp_path."""
+"""Tests for habits.cli (Phases 3-4: T10-T15, T17). Calls main() with fixed dates and tmp_path."""
 
 import json
+import os
+import subprocess
+import sys
+import time
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -325,3 +329,134 @@ def test_corrupt_data_fails_every_command_and_keeps_bytes_lc10(
 @pytest.mark.parametrize(("count", "text"), [(0, "0 days"), (1, "1 day"), (2, "2 days")])
 def test_format_days(count: int, text: str) -> None:
     assert cli.format_days(count) == text
+
+
+# --- T15: entry point, end-to-end smoke test (spec §8: RF-1.2, RF-2.1, RF-3.1) ---
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+
+def run_module(data: Path, *argv: str) -> subprocess.CompletedProcess[str]:
+    """Run `python -m habits <argv>` in a real subprocess with HABITS_FILE=data."""
+    env = {**os.environ, "HABITS_FILE": str(data)}
+    return subprocess.run(
+        [sys.executable, "-m", "habits", *argv],
+        cwd=PROJECT_ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+
+
+def test_end_to_end_create_done_list_rf12_rf21_rf31(data: Path) -> None:
+    """RF-1.2 / RF-2.1 / RF-3.1 / LC-9: the three commands work end to end with no prior data."""
+    assert not data.exists()
+
+    created = run_module(data, "create", "read", "BOOKS")
+    assert (created.returncode, created.stdout, created.stderr) == (
+        0,
+        'Created habit "Read books".\n',
+        "",
+    )
+
+    done = run_module(data, "done", "read books")
+    assert (done.returncode, done.stdout, done.stderr) == (
+        0,
+        'Marked "Read books" as done today. Streak: 1 day.\n',
+        "",
+    )
+
+    listed = run_module(data, "list")
+    assert (listed.returncode, listed.stdout, listed.stderr) == (0, "[x] Read books  1 day\n", "")
+
+    assert [h.name for h in load(data)] == ["Read books"]
+
+
+def test_end_to_end_errors_exit_1_rf23_rf44(data: Path) -> None:
+    """RF-2.3 / RF-4.4: errors from the real process exit with code 1 and write to stderr."""
+    unknown = run_module(data, "done", "swim")
+    assert unknown.returncode == 1
+    assert unknown.stdout == ""
+    assert unknown.stderr.startswith('Error: no habit named "Swim".')
+
+    usage = run_module(data)
+    assert usage.returncode == 1
+    assert usage.stderr.startswith(f"usage: {PROG}")
+    assert not data.exists()
+
+
+# --- T17: performance (NFR-3) ---
+
+
+def test_list_with_100_habits_and_5_years_is_fast_nfr3(
+    capsys: pytest.CaptureFixture[str], data: Path
+) -> None:
+    """NFR-3: load + list with 100 habits x 1,825 daily check-ins finishes in under 1 s."""
+    five_years = frozenset(TODAY - timedelta(days=n) for n in range(1825))
+    save(data, [Habit(name=f"Habit {i:03d}", checkins=five_years) for i in range(100)])
+
+    start = time.perf_counter()
+    code, out, err = run(capsys, data, "list")
+    elapsed = time.perf_counter() - start
+
+    assert (code, err) == (0, "")
+    lines = out.splitlines()
+    assert len(lines) == 100
+    assert lines[0] == "[x] Habit 000  1825 days"
+    assert elapsed < 1.0, f"list took {elapsed:.3f} s"
+
+
+# --- Write errors and Unicode output (Plan §5 "cannot save" row, D12; RF-4.3, NFR-2) ---
+
+
+def test_create_in_missing_folder_fails_cleanly_rf43(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    """RF-4.3 / NFR-2: a save error is a short stderr message, exit 1, and nothing is created."""
+    data = tmp_path / "missing" / "habits.json"
+    code, out, err = run(capsys, data, "create", "Walk")
+    assert code == 1
+    assert out == ""
+    assert err.startswith(f"Error: cannot save {data}: ")
+    assert err.endswith(". The file was not changed.\n")
+    assert "Traceback" not in err
+    assert not data.parent.exists()
+
+
+def test_done_save_failure_keeps_file_bytes_rf43(
+    capsys: pytest.CaptureFixture[str], data: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RF-4.3: if writing fails (e.g. no permission), done exits 1 and the file is unchanged."""
+    save(data, [Habit("Walk")])
+    before = data.read_bytes()
+
+    def deny(*args: object, **kwargs: object) -> None:
+        raise PermissionError(13, "Permission denied")
+
+    monkeypatch.setattr(os, "replace", deny)
+    code, out, err = run(capsys, data, "done", "walk")
+    assert code == 1
+    assert out == ""
+    assert err == f"Error: cannot save {data}: Permission denied. The file was not changed.\n"
+    assert data.read_bytes() == before
+    assert list(data.parent.iterdir()) == [data]
+
+
+def test_non_ascii_names_print_on_a_legacy_code_page_rf12_rf31(data: Path) -> None:
+    """RF-1.2 / RF-3.1 / Plan D12: piped output on a legacy code page still prints any name."""
+    env = {**os.environ, "HABITS_FILE": str(data), "PYTHONIOENCODING": "cp1252"}
+
+    def run_bytes(*argv: str) -> subprocess.CompletedProcess[bytes]:
+        return subprocess.run(
+            [sys.executable, "-m", "habits", *argv],
+            cwd=PROJECT_ROOT, env=env, capture_output=True, timeout=30,
+        )
+
+    created = run_bytes("create", "ñandú 読書")
+    assert created.returncode == 0, created.stderr.decode("utf-8", "replace")
+    assert created.stdout.decode("utf-8").strip() == 'Created habit "Ñandú 読書".'
+
+    listed = run_bytes("list")
+    assert listed.returncode == 0, listed.stderr.decode("utf-8", "replace")
+    assert listed.stdout.decode("utf-8").strip() == "[ ] Ñandú 読書  0 days"
