@@ -5,31 +5,31 @@ Every task ships with its tests and ends with `pytest -q` passing **[C-4]**. Sec
 
 ## Phase 0: Setup
 
-- [ ] **T01 Scaffold the project**: deps: none · covers: none (setup)
+- [x] **T01 Scaffold the project**: deps: none · covers: none (setup)
   - Create `habits/__init__.py` (empty), a stub `habits/__main__.py`, and `tests/`.
   - Install pytest (the only dependency, test-only **[C-1]**).
   - Done when `pytest -q` runs and reports no tests.
 
 ## Phase 1: Core domain (`core.py`, no I/O)
 
-- [ ] **T02 Domain types and name normalization**: deps: T01 · covers: **RF-1.1, RF-1.3**
+- [x] **T02 Domain types and name normalization**: deps: T01 · covers: **RF-1.1, RF-1.3**
   - `Habit`, `HabitStatus`, `MarkResult`, plus `HabitError` and its subclasses (`InvalidNameError`, `DuplicateHabitError`, `HabitNotFoundError`).
   - `normalize_name`: trim, then first character upper and the rest lower (Plan §4).
   - Tests: LC-1 (`"  read BOOKS "` → `"Read books"`), LC-11 (`"10k STEPS"` → `"10k steps"`), empty and whitespace-only → `InvalidNameError`.
 
-- [ ] **T03 Create a habit**: deps: T02 · covers: **RF-1.2, RF-1.4**
+- [x] **T03 Create a habit**: deps: T02 · covers: **RF-1.2, RF-1.4**
   - `create_habit(habits, raw_name)` returns a new list plus the new habit, with no check-ins.
   - Tests: a duplicate in a different case raises `DuplicateHabitError` naming the existing habit (LC-1); the input list is not mutated.
 
-- [ ] **T04 Streak calculation**: deps: T02 · covers: **RF-3.2, RF-3.3**
+- [x] **T04 Streak calculation**: deps: T02 · covers: **RF-3.2, RF-3.3**
   - `current_streak(checkins, today)` per the pseudocode in Plan §3.
   - Parametrized tests: no check-ins → 0 (LC-6); done yesterday and the day before → 2, plus today → 3 (LC-4); gap yesterday → 0, today only → 1 (LC-5); Feb 28 → Feb 29 → Mar 1 2028 and Dec 31 → Jan 1 (LC-7); a future check-in is ignored (LC-12).
 
-- [ ] **T05 Mark a habit done**: deps: T03 · covers: **RF-2.1, RF-2.2, RF-2.3, RF-2.4**
+- [x] **T05 Mark a habit done**: deps: T03 · covers: **RF-2.1, RF-2.2, RF-2.3, RF-2.4**
   - `mark_done(habits, raw_name, today)` returns `MARKED` or `ALREADY_DONE` and never mutates its input.
   - Tests: case-insensitive match (LC-2); a second call the same day returns `ALREADY_DONE` with one check-in (LC-3); an unknown name raises `HabitNotFoundError`; only `today` is ever recorded.
 
-- [ ] **T06 List status**: deps: T04, T05 · covers: **RF-3.1**
+- [x] **T06 List status**: deps: T04, T05 · covers: **RF-3.1**
   - `list_status(habits, today)` returns `HabitStatus` rows sorted case-insensitively by name.
   - Tests: order is case-insensitive; `done_today` and `streak` are correct for each row.
 
