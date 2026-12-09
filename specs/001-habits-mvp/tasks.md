@@ -72,17 +72,17 @@ Every task ships with its tests and ends with `pytest -q` passing **[C-4]**. Sec
 
 ## Phase 4: End-to-end and guardrails
 
-- [ ] **T15 Entry point and smoke test**: deps: T14 · covers: **RF-1.2, RF-2.1, RF-3.1** (end to end, spec §8)
+- [x] **T15 Entry point and smoke test**: deps: T14 · covers: **RF-1.2, RF-2.1, RF-3.1** (end to end, spec §8)
   - `__main__.py` calls `sys.exit(cli.main())`.
   - Subprocess test: `python -m habits create`, then `done`, then `list`, with `HABITS_FILE` pointing at `tmp_path`.
 
-- [ ] **T16 Constitution tests**: deps: T14 · covers: **C-1, C-3, C-5**
+- [x] **T16 Constitution tests**: deps: T14 · covers: **C-1, C-3, C-5**
   - `test_constitution.py` uses `ast` to check that `habits/` imports only the standard library, that `core.py` has no I/O, clock, `sys`, `argparse`, `json` or `storage`, and that only `storage.py` uses `json`/`open`.
 
-- [ ] **T17 Performance check**: deps: T13 · covers: NFR-3
+- [x] **T17 Performance check**: deps: T13 · covers: NFR-3
   - With 100 habits × 1,825 check-ins, load plus `list` finishes in under 1 s.
 
-- [ ] **T18 Final verification**: deps: T15, T16, T17 · covers: **all RFs** (spec §8)
+- [x] **T18 Final verification**: deps: T15, T16, T17 · covers: **all RFs** (spec §8)
   - Every RF-1.1 to RF-4.4 and every LC-1 to LC-12 is referenced in at least one test name or docstring.
   - Manual run from a terminal with no prior data. Every message is in English.
   - `pytest -q` passes. Nothing from spec §7 (out of scope) is implemented.

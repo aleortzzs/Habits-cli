@@ -1,1 +1,8 @@
-"""Entry point for `python -m habits` (stub until T15 wires up cli.main)."""
+"""Entry point for `python -m habits`."""
+
+import sys
+
+from habits import cli
+
+if __name__ == "__main__":
+    sys.exit(cli.main())

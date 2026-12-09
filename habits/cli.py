@@ -65,6 +65,18 @@ def format_list(rows: list[core.HabitStatus]) -> list[str]:
     ]
 
 
+def use_utf8_output() -> None:
+    """Make stdout/stderr UTF-8 so any habit name can be printed (Plan D12).
+
+    On Windows, piped or redirected output defaults to a legacy code page
+    that cannot encode many characters.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            reconfigure(encoding="utf-8")
+
+
 def main(
     argv: Sequence[str] | None = None,
     *,
@@ -76,6 +88,7 @@ def main(
     `today` and `data_path` can be injected by tests; by default they come
     from the system clock and default_data_path().
     """
+    use_utf8_output()
     parser = build_parser()
     try:
         args = parser.parse_args(argv)
@@ -94,6 +107,8 @@ def main(
         return _list(habits, today)
     except storage.StorageError as exc:
         _error(f"cannot read {path}: {exc}. The file was not changed.")
+    except OSError as exc:  # load wraps its own OS errors, so this comes from save
+        _error(f"cannot save {path}: {exc.strerror or exc}. The file was not changed.")
     except core.InvalidNameError:
         _error("habit name cannot be empty.")
     except core.DuplicateHabitError as exc:

@@ -117,6 +117,7 @@ Command flow (every command): load → core operation → save only if the data 
 | `list` | habits exist | stdout, one line per habit (below) | 0 | RF-3.1–3.3 |
 | | no habits | stdout: `No habits yet. Create one with: python -m habits create <name>` | 0 | RF-3.4 |
 | any | corrupt data | stderr: `Error: cannot read <path>: <reason>. The file was not changed.` | 1 | RF-4.2 |
+| any | data cannot be written (missing folder, no permission) | stderr: `Error: cannot save <path>: <reason>. The file was not changed.` | 1 | RF-4.3, NFR-2 |
 | any | missing/unknown command or argument | stderr: argparse usage + `Error: <detail>` | 1 | RF-4.4 |
 | `-h/--help` | help | stdout: usage | 0 | — |
 
@@ -145,6 +146,7 @@ There's no `--date` option, because check-ins are only ever for today. **[RF-2.4
 | D9 | Strict validation on load, never auto-repair | Corrupt data must not be overwritten **[RF-4.2]** | Resetting or repairing silently: data loss |
 | D10 | ASCII `[x]`/`[ ]` markers | Safe on any Windows console code page | Unicode `✓`: can print as `?` or raise an encoding error |
 | D11 | Normalize with explicit `upper(s[0]) + lower(s[1:])` | Exactly matches RF-1.1 | `str.title()`: capitalizes every word. `str.capitalize()`: the same result, but less clear |
+| D12 | `main` switches stdout/stderr to UTF-8 before running a command | Names can hold any Unicode character. On Windows, piped or redirected output defaults to a legacy code page, and printing would crash after the data was already saved **[RF-4.3, NFR-2]** | Restricting names to ASCII: rejects valid names. Printing before saving: the confirmation would be wrong if the save then failed |
 
 ## 7. Test strategy [C-4]
 
