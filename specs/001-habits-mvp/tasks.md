@@ -35,15 +35,15 @@ Every task ships with its tests and ends with `pytest -q` passing **[C-4]**. Sec
 
 ## Phase 2: Persistence (`storage.py`)
 
-- [ ] **T07 Load basics**: deps: T02 · covers: **RF-4.1, RF-4.2**
+- [x] **T07 Load basics**: deps: T02 · covers: **RF-4.1, RF-4.2**
   - `load(path)`: a missing file returns `[]` and creates nothing (LC-9). A valid file returns `Habit` objects.
   - Non-UTF-8 content or invalid JSON raises `StorageError`.
 
-- [ ] **T08 Strict validation on load**: deps: T07 · covers: **RF-4.2**
+- [x] **T08 Strict validation on load**: deps: T07 · covers: **RF-4.2**
   - Reject a wrong `version`, missing or extra keys, wrong types, non-normalized names, duplicate names, bad or duplicate dates (Plan §2).
   - Parametrized tests: every variant raises `StorageError` and the file bytes stay the same (LC-10).
 
-- [ ] **T09 Atomic save**: deps: T07 · covers: **RF-4.1, RF-4.3**, NFR-4
+- [x] **T09 Atomic save**: deps: T07 · covers: **RF-4.1, RF-4.3**, NFR-4
   - `save(path, habits)` writes a temp file in the same folder, then `os.replace`. Check-ins are saved sorted.
   - Tests: save → load round trip is equal; with `os.replace` monkeypatched to raise, the original file is intact.
 
