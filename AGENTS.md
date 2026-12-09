@@ -21,10 +21,10 @@ Read `docs/constitution.md` and the active spec in `specs/` first. They are the 
 ## Commands
 
 - Run: `python -m habits <command>`
-- Test: `pytest -q`
+- Test: `python -m pytest -q` (works even when the `pytest` launcher is not on PATH)
 
 ## Rules
 
 - **Spec first:** update the spec before adding a dependency or changing the JSON format, then change the code.
 - **`specs/` is read-only** unless the user explicitly asks you to edit it.
-- **Finish green:** after any code change, run `pytest -q` before you finish. Skip it for docs/spec-only changes. In your reply, say whether it passed and include the summary line.
+- **Finish green:** after any code change, run `python -m pytest -q` before you finish. Skip it for docs/spec-only changes. In your reply, say whether it passed and include the summary line.
